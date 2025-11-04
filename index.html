@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Neon Runner - Endless 3D Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            overflow: hidden;
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100vh;
+        }
+
+        /* UI Overlay */
+        #ui-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        /* Score Display */
+        #score {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #00ffff;
+            font-size: 36px;
+            font-weight: bold;
+            text-shadow: 0 0 20px #00ffff, 0 0 40px #00ffff;
+            pointer-events: none;
+        }
+
+        /* Start Menu */
+        #start-menu {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            pointer-events: auto;
+        }
+
+        #start-menu h1 {
+            font-size: 72px;
+            color: #ff00ff;
+            text-shadow: 0 0 30px #ff00ff, 0 0 60px #ff00ff;
+            margin-bottom: 20px;
+            animation: glow 2s ease-in-out infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { text-shadow: 0 0 30px #ff00ff, 0 0 60px #ff00ff; }
+            50% { text-shadow: 0 0 50px #ff00ff, 0 0 100px #ff00ff; }
+        }
+
+        #start-menu p {
+            color: #00ffff;
+            font-size: 24px;
+            margin-bottom: 40px;
+            text-shadow: 0 0 10px #00ffff;
+        }
+
+        .best-score-display {
+            color: #ffff00;
+            font-size: 20px;
+            margin-bottom: 30px;
+            text-shadow: 0 0 10px #ffff00;
+        }
+
+        .btn {
+            padding: 20px 60px;
+            font-size: 28px;
+            background: linear-gradient(45deg, #ff00ff, #00ffff);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(0,0,0,0.5);
+            box-shadow: 0 0 30px rgba(255,0,255,0.5);
+            transition: transform 0.2s, box-shadow 0.2s;
+            pointer-events: auto;
+        }
+
+        .btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 50px rgba(255,0,255,0.8);
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Game Over Menu */
+        #game-over {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            pointer-events: auto;
+        }
+
+        #game-over h2 {
+            font-size: 64px;
+            color: #ff0055;
+            text-shadow: 0 0 30px #ff0055, 0 0 60px #ff0055;
+            margin-bottom: 20px;
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        #final-score {
+            color: #00ffff;
+            font-size: 36px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px #00ffff;
+        }
+
+        /* Controls Info */
+        .controls-info {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 16px;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        /* Loading Screen */
+        #loading {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .loader {
+            width: 60px;
+            height: 60px;
+            border: 5px solid rgba(0, 255, 255, 0.3);
+            border-top: 5px solid #00ffff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        #loading p {
+            color: #00ffff;
+            font-size: 24px;
+            margin-top: 20px;
+            text-shadow: 0 0 10px #00ffff;
+        }
+
+        /* Mobile Touch Areas */
+        .touch-area {
+            position: absolute;
+            bottom: 0;
+            width: 33.33%;
+            height: 150px;
+            opacity: 0;
+            pointer-events: auto;
+            z-index: 100;
+        }
+
+        #touch-left {
+            left: 0;
+            background: rgba(255, 0, 255, 0.1);
+        }
+
+        #touch-jump {
+            left: 33.33%;
+            background: rgba(0, 255, 255, 0.1);
+        }
+
+        #touch-right {
+            right: 0;
+            background: rgba(255, 255, 0, 0.1);
+        }
+
+        @media (max-width: 768px) {
+            #start-menu h1 { font-size: 48px; }
+            #start-menu p { font-size: 18px; }
+            .btn { font-size: 24px; padding: 15px 40px; }
+            #score { font-size: 28px; }
+        }
+
+        /* Leaderboard Entry Styles */
+        .leaderboard-entry {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 15px;
+            margin: 5px 0;
+            background: rgba(0, 255, 255, 0.1);
+            border-radius: 8px;
+            border-left: 3px solid #00ffff;
+            transition: all 0.3s;
+        }
+
+        .leaderboard-entry:hover {
+            background: rgba(0, 255, 255, 0.2);
+            transform: translateX(5px);
+        }
+
+        .leaderboard-entry.top-1 {
+            border-left-color: #FFD700;
+            background: rgba(255, 215, 0, 0.1);
+        }
+
+        .leaderboard-entry.top-2 {
+            border-left-color: #C0C0C0;
+            background: rgba(192, 192, 192, 0.1);
+        }
+
+        .leaderboard-entry.top-3 {
+            border-left-color: #CD7F32;
+            background: rgba(205, 127, 50, 0.1);
+        }
+
+        .leaderboard-rank {
+            font-weight: bold;
+            margin-right: 10px;
+            color: #ffff00;
+        }
+
+        .leaderboard-name {
+            flex: 1;
+            text-align: left;
+        }
+
+        .leaderboard-score {
+            font-weight: bold;
+            color: #ff00ff;
+        }
+
+        #username-input:focus {
+            box-shadow: 0 0 30px rgba(0,255,255,0.6);
+            border-color: #ff00ff;
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loading">
+        <div class="loader"></div>
+        <p>LOADING NEON RUNNER...</p>
+    </div>
+
+    <!-- Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- UI Overlay -->
+    <div id="ui-overlay">
+        <!-- Score Display -->
+        <div id="score">SCORE: 0</div>
+
+        <!-- Start Menu -->
+        <div id="start-menu">
+            <h1>NEON RUNNER</h1>
+            <p>Dodge obstacles, run forever!</p>
+            <div class="best-score-display">BEST SCORE: <span id="best-score">0</span></div>
+            
+            <!-- Username Input -->
+            <div style="margin-bottom: 30px;">
+                <input type="text" id="username-input" placeholder="Enter your name" maxlength="15" 
+                    style="padding: 15px 30px; font-size: 20px; border: 3px solid #00ffff; 
+                    background: rgba(0,0,0,0.7); color: #00ffff; border-radius: 25px; 
+                    text-align: center; outline: none; box-shadow: 0 0 20px rgba(0,255,255,0.3);">
+            </div>
+            
+            <button class="btn" id="start-btn">START GAME</button>
+            <div class="controls-info">
+                Desktop: Arrow Keys (←/→) + Space to Jump<br>
+                Mobile: Tap Left/Center/Right areas
+            </div>
+        </div>
+
+        <!-- Game Over Menu -->
+        <div id="game-over">
+            <h2>GAME OVER!</h2>
+            <div id="final-score">SCORE: 0</div>
+            <div class="best-score-display">BEST SCORE: <span id="best-score-over">0</span></div>
+            
+            <!-- Leaderboard -->
+            <div id="leaderboard" style="margin: 30px 0; padding: 20px; background: rgba(0,0,0,0.5); 
+                border-radius: 15px; border: 2px solid #00ffff; max-width: 400px; width: 90%;">
+                <h3 style="color: #ffff00; text-shadow: 0 0 10px #ffff00; margin-bottom: 15px;">
+                    🏆 LEADERBOARD 🏆
+                </h3>
+                <div id="leaderboard-list" style="text-align: left; color: #00ffff;">
+                    <!-- Leaderboard entries will be inserted here -->
+                </div>
+            </div>
+            
+            <button class="btn" id="restart-btn">PLAY AGAIN</button>
+        </div>
+
+        <!-- Mobile Touch Areas -->
+        <div class="touch-area" id="touch-left"></div>
+        <div class="touch-area" id="touch-jump"></div>
+        <div class="touch-area" id="touch-right"></div>
+    </div>
+
+    <!-- Three.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <!-- Game Script -->
+    <script>
+        // ==================== GAME CONFIGURATION ====================
+        const CONFIG = {
+            lanes: [-2, 0, 2], // 3 lanes positions
+            playerSpeed: 0.15,
+            initialGameSpeed: 0.15,
+            maxGameSpeed: 0.5,
+            speedIncrement: 0.00015,
+            jumpForce: 0.35,
+            gravity: 0.02,
+            obstacleSpawnDistance: 50,
+            obstacleMinDistance: 15,
+            scoreMultiplier: 10,
+            difficultyThreshold: 500
+        };
+
+        // ==================== GAME STATE ====================
+        let scene, camera, renderer;
+        let player, ground, obstacles = [];
+        let groundSegments = [];
+        let gridLines = [];
+        let buildings = [];
+        let gameState = 'menu'; // menu, playing, gameOver
+        let score = 0;
+        let bestScore = localStorage.getItem('neonRunnerBestScore') || 0;
+        let gameSpeed = CONFIG.initialGameSpeed;
+        let currentLane = 1; // 0: left, 1: middle, 2: right
+        let isJumping = false;
+        let verticalVelocity = 0;
+        let lastObstacleZ = -50;
+        let keys = { left: false, right: false, space: false };
+        let currentUsername = '';
+
+        // Audio Context for sound effects
+        let audioContext;
+        let soundEnabled = true;
+
+        // ==================== INITIALIZATION ====================
+        function init() {
+            // Setup renderer
+            const canvas = document.getElementById('gameCanvas');
+            renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+            // Setup scene
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x000033, 0.015);
+
+            // Setup camera
+            camera = new THREE.PerspectiveCamera(
+                75,
+                window.innerWidth / window.innerHeight,
+                0.1,
+                1000
+            );
+            camera.position.set(0, 4, 8);
+            camera.lookAt(0, 0, -10);
+
+            // Create environment
+            createLights();
+            createGround();
+            createPlayer();
+            createNeonBuildings();
+            createParticles();
+
+            // Audio context
+            try {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            } catch (e) {
+                console.log('Web Audio API not supported');
+                soundEnabled = false;
+            }
+
+            // Event listeners
+            setupEventListeners();
+
+            // Hide loading screen
+            setTimeout(() => {
+                document.getElementById('loading').style.display = 'none';
+            }, 1000);
+
+            // Update best score display
+            document.getElementById('best-score').textContent = bestScore;
+            document.getElementById('best-score-over').textContent = bestScore;
+
+            // Start animation loop
+            animate();
+        }
+
+        // ==================== SCENE CREATION ====================
+        function createLights() {
+            // Ambient light
+            const ambientLight = new THREE.AmbientLight(0x4444ff, 0.4);
+            scene.add(ambientLight);
+
+            // Directional light (moonlight effect)
+            const dirLight = new THREE.DirectionalLight(0xff00ff, 0.8);
+            dirLight.position.set(5, 10, 5);
+            dirLight.castShadow = true;
+            dirLight.shadow.camera.left = -20;
+            dirLight.shadow.camera.right = 20;
+            dirLight.shadow.camera.top = 20;
+            dirLight.shadow.camera.bottom = -20;
+            scene.add(dirLight);
+
+            // Neon point lights
+            const neonLight1 = new THREE.PointLight(0x00ffff, 2, 50);
+            neonLight1.position.set(-5, 5, -20);
+            scene.add(neonLight1);
+
+            const neonLight2 = new THREE.PointLight(0xff00ff, 2, 50);
+            neonLight2.position.set(5, 5, -20);
+            scene.add(neonLight2);
+        }
+
+        function createGround() {
+            // Create multiple ground segments that will loop
+            for (let i = 0; i < 4; i++) {
+                const groundGeometry = new THREE.PlaneGeometry(10, 50);
+                const groundMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x111133,
+                    roughness: 0.8,
+                    metalness: 0.2
+                });
+
+                const groundSegment = new THREE.Mesh(groundGeometry, groundMaterial);
+                groundSegment.rotation.x = -Math.PI / 2;
+                groundSegment.position.y = 0;
+                groundSegment.position.z = -i * 50;
+                groundSegment.receiveShadow = true;
+                scene.add(groundSegment);
+                groundSegments.push(groundSegment);
+            }
+
+            // Add neon grid lines that move with ground
+            for (let i = 0; i < 30; i++) {
+                const lineGeometry = new THREE.BoxGeometry(0.1, 0.05, 0.1);
+                const lineMaterial = new THREE.MeshBasicMaterial({
+                    color: 0x00ffff,
+                    transparent: true,
+                    opacity: 0.6
+                });
+                
+                const line = new THREE.Mesh(lineGeometry, lineMaterial);
+                line.position.set(-4, 0.05, -i * 5);
+                scene.add(line);
+                gridLines.push(line);
+
+                const line2 = line.clone();
+                line2.position.set(4, 0.05, -i * 5);
+                scene.add(line2);
+                gridLines.push(line2);
+            }
+        }
+
+        function createPlayer() {
+            // Create capsule-shaped player
+            const capsuleGroup = new THREE.Group();
+
+            // Body (cylinder)
+            const bodyGeometry = new THREE.CylinderGeometry(0.4, 0.4, 1.2, 16);
+            const bodyMaterial = new THREE.MeshStandardMaterial({
+                color: 0xff00ff,
+                emissive: 0xff00ff,
+                emissiveIntensity: 0.5,
+                metalness: 0.8,
+                roughness: 0.2
+            });
+            const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+            body.castShadow = true;
+            capsuleGroup.add(body);
+
+            // Top sphere
+            const topGeometry = new THREE.SphereGeometry(0.4, 16, 16);
+            const topMaterial = bodyMaterial;
+            const top = new THREE.Mesh(topGeometry, topMaterial);
+            top.position.y = 0.6;
+            top.castShadow = true;
+            capsuleGroup.add(top);
+
+            // Bottom sphere
+            const bottom = new THREE.Mesh(topGeometry, topMaterial);
+            bottom.position.y = -0.6;
+            bottom.castShadow = true;
+            capsuleGroup.add(bottom);
+
+            // Add glow effect
+            const glowGeometry = new THREE.SphereGeometry(0.6, 16, 16);
+            const glowMaterial = new THREE.MeshBasicMaterial({
+                color: 0xff00ff,
+                transparent: true,
+                opacity: 0.3
+            });
+            const glow = new THREE.Mesh(glowGeometry, glowMaterial);
+            capsuleGroup.add(glow);
+
+            capsuleGroup.position.set(CONFIG.lanes[currentLane], 1.2, 0);
+            player = capsuleGroup;
+            scene.add(player);
+        }
+
+        function createNeonBuildings() {
+            // Create organized buildings on both sides of the road
+            const buildingSpacing = 15; // Distance between buildings
+            const buildingCount = 20;
+            
+            for (let i = 0; i < buildingCount; i++) {
+                // Left side buildings
+                createBuilding(-10 - Math.random() * 5, i * buildingSpacing);
+                
+                // Right side buildings
+                createBuilding(10 + Math.random() * 5, i * buildingSpacing);
+            }
+        }
+
+        function createBuilding(xPos, zPos) {
+            const height = Math.random() * 25 + 15;
+            const width = Math.random() * 4 + 3;
+            const depth = Math.random() * 4 + 3;
+            
+            const buildingGeometry = new THREE.BoxGeometry(width, height, depth);
+            
+            // Vary building colors
+            const colors = [0x0044ff, 0x440088, 0x220066, 0x0066aa];
+            const emissiveColors = [0x0044ff, 0x440088, 0x220066, 0x0066aa];
+            const colorIndex = Math.floor(Math.random() * colors.length);
+            
+            const buildingMaterial = new THREE.MeshStandardMaterial({
+                color: colors[colorIndex],
+                emissive: emissiveColors[colorIndex],
+                emissiveIntensity: 0.3,
+                metalness: 0.9,
+                roughness: 0.1
+            });
+
+            const building = new THREE.Mesh(buildingGeometry, buildingMaterial);
+            building.position.x = xPos;
+            building.position.y = height / 2;
+            building.position.z = -zPos;
+            building.castShadow = true;
+            scene.add(building);
+            buildings.push(building);
+
+            // Add neon window lights to buildings
+            const windowRows = Math.floor(height / 3);
+            const windowCols = Math.floor(width / 1.5);
+            
+            for (let row = 0; row < windowRows; row++) {
+                for (let col = 0; col < windowCols; col++) {
+                    if (Math.random() > 0.3) { // Not all windows lit
+                        const lightGeometry = new THREE.BoxGeometry(0.3, 0.4, 0.1);
+                        const lightColor = Math.random() > 0.5 ? 0x00ffff : 0xff00ff;
+                        const lightMaterial = new THREE.MeshBasicMaterial({
+                            color: lightColor
+                        });
+                        
+                        const light = new THREE.Mesh(lightGeometry, lightMaterial);
+                        light.position.set(
+                            xPos - width/2 + (col + 0.5) * (width / windowCols),
+                            (row + 0.5) * 3 + 2,
+                            -zPos + depth/2 + 0.05
+                        );
+                        scene.add(light);
+                        buildings.push(light); // Add to buildings array for movement
+                    }
+                }
+            }
+        }
+
+        function createParticles() {
+            // Create particle system for atmosphere
+            const particleCount = 200;
+            const particles = new THREE.BufferGeometry();
+            const positions = [];
+
+            for (let i = 0; i < particleCount; i++) {
+                positions.push(
+                    (Math.random() - 0.5) * 50,
+                    Math.random() * 30,
+                    (Math.random() - 0.5) * 100
+                );
+            }
+
+            particles.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+
+            const particleMaterial = new THREE.PointsMaterial({
+                color: 0x00ffff,
+                size: 0.1,
+                transparent: true,
+                opacity: 0.6
+            });
+
+            const particleSystem = new THREE.Points(particles, particleMaterial);
+            scene.add(particleSystem);
+        }
+
+        function createObstacle(zPosition) {
+            const obstacleTypes = ['box', 'barrier', 'wall'];
+            const type = obstacleTypes[Math.floor(Math.random() * obstacleTypes.length)];
+            
+            let obstacle;
+            const randomLane = Math.floor(Math.random() * 3);
+            const xPosition = CONFIG.lanes[randomLane];
+
+            if (type === 'box') {
+                const geometry = new THREE.BoxGeometry(1, 1.5, 1);
+                const material = new THREE.MeshStandardMaterial({
+                    color: 0xff0055,
+                    emissive: 0xff0055,
+                    emissiveIntensity: 0.5,
+                    metalness: 0.8,
+                    roughness: 0.2
+                });
+                obstacle = new THREE.Mesh(geometry, material);
+                obstacle.position.set(xPosition, 0.75, zPosition);
+            } else if (type === 'barrier') {
+                const geometry = new THREE.CylinderGeometry(0.3, 0.3, 2, 16);
+                const material = new THREE.MeshStandardMaterial({
+                    color: 0xffff00,
+                    emissive: 0xffff00,
+                    emissiveIntensity: 0.5,
+                    metalness: 0.8,
+                    roughness: 0.2
+                });
+                obstacle = new THREE.Mesh(geometry, material);
+                obstacle.position.set(xPosition, 1, zPosition);
+            } else {
+                const geometry = new THREE.BoxGeometry(1.5, 2.5, 0.5);
+                const material = new THREE.MeshStandardMaterial({
+                    color: 0x00ffff,
+                    emissive: 0x00ffff,
+                    emissiveIntensity: 0.5,
+                    metalness: 0.8,
+                    roughness: 0.2
+                });
+                obstacle = new THREE.Mesh(geometry, material);
+                obstacle.position.set(xPosition, 1.25, zPosition);
+            }
+
+            obstacle.castShadow = true;
+            obstacle.receiveShadow = true;
+            scene.add(obstacle);
+            obstacles.push(obstacle);
+        }
+
+        // ==================== GAME LOGIC ====================
+        function startGame() {
+            // Get username
+            const usernameInput = document.getElementById('username-input');
+            currentUsername = usernameInput.value.trim() || 'Player';
+            
+            gameState = 'playing';
+            score = 0;
+            gameSpeed = CONFIG.initialGameSpeed;
+            currentLane = 1;
+            isJumping = false;
+            verticalVelocity = 0;
+            lastObstacleZ = -50;
+
+            // Reset player position
+            player.position.set(CONFIG.lanes[currentLane], 1.2, 0);
+
+            // Clear obstacles
+            obstacles.forEach(obs => scene.remove(obs));
+            obstacles = [];
+
+            // Hide menus
+            document.getElementById('start-menu').style.display = 'none';
+            document.getElementById('game-over').style.display = 'none';
+
+            // Resume audio context
+            if (audioContext && audioContext.state === 'suspended') {
+                audioContext.resume();
+            }
+        }
+
+        function gameOver() {
+            gameState = 'gameOver';
+            
+            // Save score to leaderboard
+            saveToLeaderboard(currentUsername, Math.floor(score));
+            
+            // Update best score
+            if (score > bestScore) {
+                bestScore = score;
+                localStorage.setItem('neonRunnerBestScore', bestScore);
+                document.getElementById('best-score-over').textContent = bestScore;
+            }
+
+            // Show game over menu
+            document.getElementById('final-score').textContent = `SCORE: ${Math.floor(score)}`;
+            displayLeaderboard();
+            document.getElementById('game-over').style.display = 'flex';
+
+            // Play game over sound
+            playSound(200, 0.3, 'square');
+        }
+
+        // ==================== LEADERBOARD FUNCTIONS ====================
+        function saveToLeaderboard(username, score) {
+            let leaderboard = getLeaderboard();
+            
+            // Add new entry
+            leaderboard.push({
+                name: username,
+                score: score,
+                date: new Date().toISOString()
+            });
+            
+            // Sort by score (descending)
+            leaderboard.sort((a, b) => b.score - a.score);
+            
+            // Keep top 10
+            leaderboard = leaderboard.slice(0, 10);
+            
+            // Save to localStorage
+            localStorage.setItem('neonRunnerLeaderboard', JSON.stringify(leaderboard));
+        }
+
+        function getLeaderboard() {
+            const data = localStorage.getItem('neonRunnerLeaderboard');
+            return data ? JSON.parse(data) : [];
+        }
+
+        function displayLeaderboard() {
+            const leaderboard = getLeaderboard();
+            const leaderboardList = document.getElementById('leaderboard-list');
+            
+            if (leaderboard.length === 0) {
+                leaderboardList.innerHTML = '<div style="text-align: center; color: #888;">No scores yet!</div>';
+                return;
+            }
+            
+            let html = '';
+            leaderboard.forEach((entry, index) => {
+                const rank = index + 1;
+                let rankEmoji = '';
+                let entryClass = '';
+                
+                if (rank === 1) {
+                    rankEmoji = '🥇';
+                    entryClass = 'top-1';
+                } else if (rank === 2) {
+                    rankEmoji = '🥈';
+                    entryClass = 'top-2';
+                } else if (rank === 3) {
+                    rankEmoji = '🥉';
+                    entryClass = 'top-3';
+                } else {
+                    rankEmoji = `${rank}.`;
+                }
+                
+                html += `
+                    <div class="leaderboard-entry ${entryClass}">
+                        <span class="leaderboard-rank">${rankEmoji}</span>
+                        <span class="leaderboard-name">${entry.name}</span>
+                        <span class="leaderboard-score">${entry.score}</span>
+                    </div>
+                `;
+            });
+            
+            leaderboardList.innerHTML = html;
+        }
+
+        function updatePlayer(deltaTime) {
+            // Horizontal movement (lane switching)
+            const targetX = CONFIG.lanes[currentLane];
+            const currentX = player.position.x;
+            
+            if (Math.abs(targetX - currentX) > 0.01) {
+                const direction = targetX > currentX ? 1 : -1;
+                player.position.x += direction * CONFIG.playerSpeed;
+                
+                // Clamp to target
+                if (direction > 0 && player.position.x > targetX) {
+                    player.position.x = targetX;
+                } else if (direction < 0 && player.position.x < targetX) {
+                    player.position.x = targetX;
+                }
+            }
+
+            // Vertical movement (jumping)
+            if (isJumping) {
+                verticalVelocity -= CONFIG.gravity;
+                player.position.y += verticalVelocity;
+
+                // Landing
+                if (player.position.y <= 1.2) {
+                    player.position.y = 1.2;
+                    isJumping = false;
+                    verticalVelocity = 0;
+                }
+            }
+
+            // Rotation animation
+            player.rotation.y += 0.05;
+        }
+
+        function updateObstacles() {
+            // Move obstacles towards player
+            obstacles.forEach((obstacle, index) => {
+                obstacle.position.z += gameSpeed;
+
+                // Remove obstacles that passed the player
+                if (obstacle.position.z > 10) {
+                    scene.remove(obstacle);
+                    obstacles.splice(index, 1);
+                }
+
+                // Collision detection
+                if (gameState === 'playing') {
+                    const distance = Math.abs(obstacle.position.z - player.position.z);
+                    const horizontalDistance = Math.abs(obstacle.position.x - player.position.x);
+                    
+                    if (distance < 1 && horizontalDistance < 0.8 && player.position.y < 2) {
+                        gameOver();
+                    }
+                }
+            });
+
+            // Spawn new obstacles
+            if (obstacles.length === 0 || obstacles[obstacles.length - 1].position.z > lastObstacleZ - CONFIG.obstacleMinDistance) {
+                lastObstacleZ = obstacles.length > 0 ? 
+                    obstacles[obstacles.length - 1].position.z - CONFIG.obstacleMinDistance :
+                    -CONFIG.obstacleSpawnDistance;
+                createObstacle(lastObstacleZ);
+            }
+        }
+
+        function updateGround() {
+            // Move ground segments
+            groundSegments.forEach((segment, index) => {
+                segment.position.z += gameSpeed;
+                
+                // Reset segment position when it goes past player
+                if (segment.position.z > 50) {
+                    segment.position.z -= 200;
+                }
+            });
+
+            // Move grid lines
+            gridLines.forEach((line, index) => {
+                line.position.z += gameSpeed;
+                
+                // Reset line position
+                if (line.position.z > 50) {
+                    line.position.z -= 150;
+                }
+            });
+        }
+
+        function updateBuildings() {
+            // Move buildings
+            buildings.forEach((building, index) => {
+                building.position.z += gameSpeed;
+                
+                // Reset building position when it goes past player
+                if (building.position.z > 50) {
+                    building.position.z -= 300;
+                }
+            });
+        }
+
+        function updateScore() {
+            score += CONFIG.scoreMultiplier * (gameSpeed / CONFIG.initialGameSpeed);
+            const speedPercent = Math.floor(((gameSpeed - CONFIG.initialGameSpeed) / (CONFIG.maxGameSpeed - CONFIG.initialGameSpeed)) * 100);
+            document.getElementById('score').textContent = `SCORE: ${Math.floor(score)} | SPEED: ${speedPercent}%`;
+
+            // Increase difficulty - more aggressive speed increase
+            if (gameSpeed < CONFIG.maxGameSpeed) {
+                gameSpeed += CONFIG.speedIncrement;
+                
+                // Extra speed boost every 500 points
+                if (Math.floor(score) % 500 === 0 && score > 0) {
+                    gameSpeed = Math.min(gameSpeed + 0.02, CONFIG.maxGameSpeed);
+                }
+            }
+        }
+
+        function updateCamera() {
+            // Smooth camera follow
+            camera.position.z = player.position.z + 8;
+            camera.lookAt(player.position.x, player.position.y, player.position.z - 10);
+        }
+
+        // ==================== INPUT HANDLING ====================
+        function setupEventListeners() {
+            // Keyboard
+            document.addEventListener('keydown', (e) => {
+                if (gameState !== 'playing') return;
+
+                if (e.key === 'ArrowLeft' || e.key === 'a') {
+                    if (currentLane > 0) {
+                        currentLane--;
+                        playSound(440, 0.1, 'sine');
+                    }
+                } else if (e.key === 'ArrowRight' || e.key === 'd') {
+                    if (currentLane < 2) {
+                        currentLane++;
+                        playSound(440, 0.1, 'sine');
+                    }
+                } else if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w') {
+                    if (!isJumping) {
+                        isJumping = true;
+                        verticalVelocity = CONFIG.jumpForce;
+                        playSound(600, 0.15, 'sine');
+                    }
+                }
+            });
+
+            // Touch controls
+            document.getElementById('touch-left').addEventListener('click', () => {
+                if (gameState !== 'playing') return;
+                if (currentLane > 0) {
+                    currentLane--;
+                    playSound(440, 0.1, 'sine');
+                }
+            });
+
+            document.getElementById('touch-right').addEventListener('click', () => {
+                if (gameState !== 'playing') return;
+                if (currentLane < 2) {
+                    currentLane++;
+                    playSound(440, 0.1, 'sine');
+                }
+            });
+
+            document.getElementById('touch-jump').addEventListener('click', () => {
+                if (gameState !== 'playing') return;
+                if (!isJumping) {
+                    isJumping = true;
+                    verticalVelocity = CONFIG.jumpForce;
+                    playSound(600, 0.15, 'sine');
+                }
+            });
+
+            // Buttons
+            document.getElementById('start-btn').addEventListener('click', startGame);
+            document.getElementById('restart-btn').addEventListener('click', startGame);
+
+            // Window resize
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        // ==================== SOUND EFFECTS ====================
+        function playSound(frequency, duration, type = 'sine') {
+            if (!soundEnabled || !audioContext) return;
+
+            try {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+
+                oscillator.frequency.value = frequency;
+                oscillator.type = type;
+
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + duration);
+            } catch (e) {
+                console.log('Sound error:', e);
+            }
+        }
+
+        // ==================== ANIMATION LOOP ====================
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (gameState === 'playing') {
+                updatePlayer();
+                updateObstacles();
+                updateGround();
+                updateBuildings();
+                updateScore();
+                updateCamera();
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // ==================== START ====================
+        init();
+    </script>
+</body>
+</html>
